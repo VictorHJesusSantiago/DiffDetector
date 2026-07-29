@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrate } from "../src/db/migrate.js";
-import { pool, closePool } from "../src/db/pool.js";
+import { getPool, closePool } from "../src/db/pool.js";
 import { saveScan } from "../src/db/repository.js";
 import type { ScanReport } from "../src/core/types.js";
 
@@ -9,8 +9,8 @@ let dbAvailable = true;
 beforeAll(async () => {
   try {
     await migrate();
-    await pool.query("DELETE FROM findings");
-    await pool.query("DELETE FROM scans");
+    await getPool().query("DELETE FROM findings");
+    await getPool().query("DELETE FROM scans");
   } catch {
     dbAvailable = false;
   }
@@ -18,8 +18,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (dbAvailable) {
-    await pool.query("DELETE FROM findings").catch(() => {});
-    await pool.query("DELETE FROM scans").catch(() => {});
+    await getPool().query("DELETE FROM findings").catch(() => {});
+    await getPool().query("DELETE FROM scans").catch(() => {});
   }
   await closePool();
 });
@@ -34,6 +34,7 @@ function makeReport(overrides: Partial<ScanReport> = {}): ScanReport {
     totalCodeEnvVars: 1,
     totalDocEnvVars: 1,
     findings: [],
+    coverageScore: 100,
     ...overrides,
   };
 }
