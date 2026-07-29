@@ -88,6 +88,9 @@ npm run db:migrate        # cria as tabelas
 | `PORT` | não (3000) | Porta da API. |
 | `DRIFT_ALLOWED_ROOTS` | não (cwd) | Diretórios que a API pode escanear, separados por vírgula. Ver "Segurança da API". |
 | `DRIFT_API_TOKEN` | não | Quando definida, todas as rotas exceto `/health` exigem `Authorization: Bearer <token>`. |
+| `DRIFT_RATE_LIMIT_CAPACITY` / `_REFILL_PER_SECOND` | não (10 / 0,5) | Rajada e taxa sustentada do limite geral, por cliente. |
+| `DRIFT_SCAN_RATE_LIMIT_CAPACITY` / `_REFILL_PER_SECOND` | não (3 / 0,1) | Idem, para `POST /scans`, que é bem mais caro. |
+| `LOG_LEVEL` | não (`info`) | `debug` \| `info` \| `warn` \| `error`. |
 
 ## Uso via CLI
 
@@ -155,27 +158,38 @@ Ambos os arquivos de config são opcionais; se não existirem, o comportamento p
 npm run dev   # sobe a API em http://localhost:3000
 ```
 
-| Método | Rota            | Descrição                                                      |
-| ------ | --------------- | ---------------------------------------------------------------- |
-| GET    | `/health`       | Healthcheck                                                       |
-| POST   | `/scans`        | Roda um scan (`{ "codeDir": "...", "docsDir": "..." }`) e salva  |
-| GET    | `/scans`        | Lista o histórico de scans (`?limit=20`)                          |
-| GET    | `/scans/latest` | Retorna o relatório do último scan com todos os achados          |
-| GET    | `/scans/:id`    | Retorna um scan específico com seus achados                      |
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| GET | `/health` | Liveness; informa também o estado da fila de scans. Não exige token nem passa pelo rate limit. |
+| GET | `/metrics` | Histograma de latência por rota, formato Prometheus. |
+| POST | `/scans` | Enfileira um scan (`{ "codeDir": "...", "docsDir": "..." }`). Responde **202** com `Location`. |
+| GET | `/scans/jobs/:id` | Estado do job; ao concluir, devolve o relatório e o diff. |
+| GET | `/scans` | Lista o histórico de scans (`?limit=20`, máximo 200). |
+| GET | `/scans/latest` | Relatório do último scan com todos os achados. |
+| GET | `/scans/:id` | Um scan específico com seus achados. |
 
-Exemplo:
+Um scan é uma operação cara e de duração imprevisível, então a rota **aceita** o trabalho e
+devolve para onde acompanhá-lo, em vez de segurar a conexão aberta até o fim:
 
 ```bash
-curl -X POST http://localhost:3000/scans \
+# 1. Enfileira — responde 202 com Location: /scans/jobs/<id>
+curl -i -X POST http://localhost:3000/scans \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $DRIFT_API_TOKEN" \
   -d '{"codeDir": "./meu-servico/src", "docsDir": "./meu-servico/docs"}'
+
+# 2. Acompanha até o status sair de "pendente"/"executando"
+curl -H "Authorization: Bearer $DRIFT_API_TOKEN" \
+  http://localhost:3000/scans/jobs/<id>
 ```
+
+Quem precisa do resultado de forma síncrona deve usar a **CLI**, que não passa pela fila.
+Ver [ADR-004](docs/adr/ADR-004-scan-assincrono.md) para o raciocínio e o caminho de migração.
 
 ### Segurança da API
 
 `POST /scans` recebe caminhos do cliente e o relatório devolve **trechos das linhas** dos
-arquivos encontrados. Duas proteções existem por causa disso:
+arquivos encontrados. Quatro proteções existem por causa disso:
 
 - **`DRIFT_ALLOWED_ROOTS`** define quais diretórios podem ser escaneados. Caminhos fora dessas
   raízes — inclusive via `../` ou link simbólico, que são resolvidos antes da checagem — recebem
@@ -184,19 +198,42 @@ arquivos encontrados. Duas proteções existem por causa disso:
   tempo constante) em todas as rotas exceto `/health`. Enquanto não estiver definida, a API não
   tem autenticação e **só deve ser exposta em loopback**; ela avisa isso na inicialização.
 
+- **Rate limiting** por cliente (token bucket), com `X-RateLimit-*` e `429 + Retry-After`; a
+  fila de scans tem teto de concorrência e de tamanho, e responde `503 + Retry-After` quando
+  enche, em vez de acumular trabalho que não vai ser atendido.
+- **Timeout** de 120 s por scan (`ScanTimeoutError`), propagado por `AbortSignal` até o laço de
+  leitura de arquivos — um diretório patológico é interrompido, não prende o processo.
+
 Erros seguem [RFC 7807](https://datatracker.ietf.org/doc/html/rfc7807)
 (`application/problem+json`); detalhes internos ficam no log do servidor e nunca na resposta.
+
+### Observabilidade
+
+Logs em JSON de uma linha por evento, com `requestId` correlacionado de ponta a ponta (aceita ou
+gera `X-Request-Id` e o devolve na resposta). `/metrics` expõe o histograma de latência por rota
+no formato Prometheus — percentis, não médias. Ver [ADR-002](docs/adr/ADR-002-observabilidade.md).
+
+## Execução em contêiner
+
+```bash
+docker build -t doc-drift-detector .
+docker run -p 3000:3000   -e DATABASE_URL=postgres://...   -e DRIFT_API_TOKEN=...   -e DRIFT_ALLOWED_ROOTS=/repos   -v /caminho/dos/repos:/repos:ro   doc-drift-detector
+```
+
+Imagem multi-estágio, usuário não-root, healthcheck embutido e encerramento gracioso no SIGTERM
+(drena a fila de scans antes de sair).
 
 ## Testes
 
 ```bash
 npm test              # suíte completa
 npm run typecheck     # tipa src + test
-npm run test:coverage # com gate de cobertura (70% linhas/statements/funções, 60% branches)
-npm run verify        # typecheck + cobertura + npm audit (o mesmo que o CI roda)
+npm run lint          # ESLint com informação de tipos (pega no-floating-promises e afins)
+npm run test:coverage # com gate de cobertura (88% linhas/funções, 86% statements, 76% branches)
+npm run verify        # typecheck + lint + cobertura + npm audit (o mesmo que o CI roda)
 ```
 
-71 testes cobrindo todos os parsers (AST real de JS/TS, Python, Java, Go, Ruby, PHP, C#, Rust,
+158 testes cobrindo todos os parsers (AST real de JS/TS, Python, Java, Go, Ruby, PHP, C#, Rust,
 GraphQL, gRPC, filas, CLI, WebSocket, DB schema, roles, Terraform, Kubernetes, CI/CD, Postman,
 AsyncAPI, JSDoc embutido, HTML, dependências), o motor de drift completo (quase-drift, método
 divergente, doc órfã, doc duplicada, dependência divergente, recursos extras), exportadores,
@@ -232,5 +269,16 @@ Postgres para histórico (opcional para uso pontual via `--no-save`).
   (ou citada entre crases).
 - O modo `--watch` usa `fs.watch` nativo (recursivo); em alguns sistemas de arquivos Linux, o
   suporte a `recursive: true` é limitado — funciona de forma confiável em Windows e macOS.
-- `DEPENDENCIA_DIVERGENTE` depende de a documentação citar a versão no formato `nome vX.Y.Z` ou
-  `nome@X.Y.Z` — prosas mais livres podem não ser capturadas.
+- `DEPENDENCIA_DIVERGENTE` depende de a documentação citar a versão com um marcador explícito de
+  que aquilo é um pacote: `nome@X.Y.Z`, `nome vX.Y.Z`, ou `` `nome` X.Y.Z ``. Prosas mais livres
+  ("usamos a versão 4 do Express") não são capturadas. A restrição é deliberada: a versão
+  anterior aceitava qualquer palavra seguida de número, e transformava "porta 8080.1" e "seção
+  3.2" em dependências divergentes.
+- **Os jobs de scan da API vivem em memória.** Um reinício perde os que estão em andamento, e com
+  mais de uma instância um job criado em uma não é consultável na outra. Persistir o estado só se
+  justifica quando houver mais de uma instância — ver [ADR-004](docs/adr/ADR-004-scan-assincrono.md).
+- **A varredura não segue links simbólicos**, para evitar laços infinitos e fuga da raiz
+  permitida. Um repositório que dependa de symlink para código-fonte não será varrido por completo.
+- **Os tetos de concorrência, fila e rate limit foram escolhidos por raciocínio, não por medição.**
+  São configuráveis por ambiente justamente porque o valor certo depende do seu repositório e do
+  seu tráfego.
