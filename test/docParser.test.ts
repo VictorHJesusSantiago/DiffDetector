@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { parseDocsDirectory } from "../src/parsers/docParser.js";
+import { sourceOf } from "./helpers/scanSource.js";
 
 describe("parseDocsDirectory", () => {
   it("extrai endpoints e variáveis de ambiente citados no Markdown", async () => {
-    const facts = await parseDocsDirectory("test/fixtures/docs");
+    const facts = await parseDocsDirectory(await sourceOf("test/fixtures/docs"));
 
     expect(facts.endpoints).toEqual(
       expect.arrayContaining([
