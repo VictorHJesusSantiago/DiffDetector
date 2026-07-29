@@ -26,7 +26,8 @@ const report: ScanReport = {
 describe("exportReport", () => {
   it("gera JSON válido", () => {
     const output = exportReport(report, "json");
-    expect(JSON.parse(output).findings).toHaveLength(1);
+    const parsed = JSON.parse(output) as ScanReport;
+    expect(parsed.findings).toHaveLength(1);
   });
 
   it("gera Markdown com tabela", () => {
