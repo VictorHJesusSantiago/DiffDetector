@@ -2,7 +2,7 @@ export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS"
 
 export interface CodeEndpoint {
   method: HttpMethod;
-  path: string; // normalizado, ex: /users/:id
+  path: string;
   file: string;
   line: number;
 }
@@ -23,7 +23,7 @@ export interface DocEndpointRef {
   path: string;
   file: string;
   line: number;
-  context: string; // trecho da linha para o relatório
+  context: string;
 }
 
 export interface DocEnvVarRef {
@@ -76,23 +76,23 @@ export interface DependencyRef {
 }
 
 export type DriftType =
-  | "ENDPOINT_REMOVIDO" // documentado, mas não existe mais no código
-  | "ENDPOINT_NAO_DOCUMENTADO" // existe no código, mas não está na doc
-  | "ENV_VAR_REMOVIDA" // documentada, mas não existe mais no código
-  | "ENV_VAR_NAO_DOCUMENTADA" // existe no código, mas não está na doc
-  | "ENDPOINT_POSSIVELMENTE_RENOMEADO" // quase-drift: path parecido (Levenshtein) porém não idêntico
-  | "METODO_DIVERGENTE" // mesmo path, método HTTP documentado difere do método real
-  | "DOCUMENTACAO_ORFA" // arquivo de doc que não referencia nenhum endpoint/env existente
-  | "RECURSO_NAO_DOCUMENTADO" // recurso extra (GraphQL/gRPC/fila/CLI/WS/tabela/role) sem menção na doc
-  | "DEPENDENCIA_DIVERGENTE" // versão de dependência citada na doc diverge da versão real
-  | "DOCUMENTACAO_DUPLICADA"; // mesmo endpoint documentado com conteúdo conflitante em arquivos diferentes
+  | "ENDPOINT_REMOVIDO"
+  | "ENDPOINT_NAO_DOCUMENTADO"
+  | "ENV_VAR_REMOVIDA"
+  | "ENV_VAR_NAO_DOCUMENTADA"
+  | "ENDPOINT_POSSIVELMENTE_RENOMEADO"
+  | "METODO_DIVERGENTE"
+  | "DOCUMENTACAO_ORFA"
+  | "RECURSO_NAO_DOCUMENTADO"
+  | "DEPENDENCIA_DIVERGENTE"
+  | "DOCUMENTACAO_DUPLICADA";
 
 export type DriftSeverity = "alta" | "media" | "baixa";
 
 export interface DriftFinding {
   type: DriftType;
   severity: DriftSeverity;
-  subject: string; // ex: "GET /users/:id" ou "DATABASE_URL"
+  subject: string;
   message: string;
   docRefs: Array<{ file: string; line: number; context: string }>;
   codeRefs: Array<{ file: string; line: number }>;
@@ -108,7 +108,7 @@ export interface ScanReport {
   totalCodeEnvVars: number;
   totalDocEnvVars: number;
   findings: DriftFinding[];
-  coverageScore: number; // % de endpoints+env vars do código que estão documentados (0-100)
+  coverageScore: number;
 }
 
 export interface DriftConfig {

@@ -37,8 +37,6 @@ export function getPool(): Pool {
       idleTimeoutMillis: IDLE_TIMEOUT_MS,
       statement_timeout: STATEMENT_TIMEOUT_MS,
     });
-    // Um erro em cliente ocioso (queda do servidor, rede) emite 'error' no pool; sem listener,
-    // o Node encerra o processo com uncaught exception.
     instance.on("error", (err) => {
       console.error("[db] erro em cliente ocioso do pool:", err.message);
     });

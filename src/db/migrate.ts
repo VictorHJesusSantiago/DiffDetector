@@ -98,8 +98,6 @@ export async function migrate(executor: TransactionalExecutor = getDefaultExecut
 
     let baselined = false;
     if (!hadControlTable && (await tableExists(tx, "scans"))) {
-      // Banco pré-existente, criado pelo schema.sql antigo: registra a baseline em vez de
-      // reexecutar o DDL inicial.
       await tx.query(`INSERT INTO schema_migrations (version, name) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [
         BASELINE_VERSION,
         "0001_schema_inicial.sql (baseline)",
