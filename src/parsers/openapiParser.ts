@@ -20,8 +20,6 @@ export async function parseOpenApiSpecs(source: ScanSource): Promise<DocEndpoint
     try {
       parsed = file.relPath.endsWith(".json") ? JSON.parse(file.content) : parseYaml(file.content);
     } catch {
-      // Spec malformado: nada a extrair. É dado de entrada de terceiro, não configuração
-      // deste programa — não deve derrubar o scan.
       return [];
     }
     const doc = parsed as OpenApiDoc | null | undefined;

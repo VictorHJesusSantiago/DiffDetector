@@ -3,8 +3,6 @@ import type { CodeEndpoint, CodeEnvVar, HttpMethod } from "../core/types.js";
 import { normalizePath } from "./codeParser.js";
 
 const HTTP_METHOD_NAMES = new Set(["get", "post", "put", "patch", "delete", "options", "head"]);
-// Mesma restrição de receptor do parser por regex, para não confundir chamadas genéricas
-// (ex.: cache.get("chave"), Map.get(x)) com definições de rota.
 const ROUTER_RECEIVER_RE = /\b(app|router|api|server|fastify)\b/i;
 
 function scriptKindFor(file: string): ts.ScriptKind {
@@ -53,7 +51,6 @@ export function parseWithAst(
         }
       }
 
-      // fastify.route({ method: 'GET', url: '/x' })
       if (methodName === "route" && ROUTER_RECEIVER_RE.test(receiverText)) {
         const firstArg = node.arguments.at(0);
         if (firstArg && ts.isObjectLiteralExpression(firstArg)) {
@@ -80,7 +77,6 @@ export function parseWithAst(
       }
     }
 
-    // process.env.X
     if (
       ts.isPropertyAccessExpression(node) &&
       ts.isPropertyAccessExpression(node.expression) &&
@@ -94,7 +90,6 @@ export function parseWithAst(
       }
     }
 
-    // process.env['X']
     if (
       ts.isElementAccessExpression(node) &&
       ts.isPropertyAccessExpression(node.expression) &&

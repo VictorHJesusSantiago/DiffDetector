@@ -32,7 +32,6 @@ function extractPath(url: PostmanRequest["url"]): string | null {
     try {
       return new URL(url).pathname;
     } catch {
-      // URL relativa (sem esquema): usa o valor como caminho.
       return url.startsWith("/") ? url : `/${url}`;
     }
   }
@@ -41,7 +40,6 @@ function extractPath(url: PostmanRequest["url"]): string | null {
     try {
       return new URL(url.raw).pathname;
     } catch {
-      // `raw` pode conter variáveis do Postman ({{baseUrl}}) e não formar uma URL válida.
       return null;
     }
   }
@@ -74,7 +72,6 @@ export async function parsePostmanCollections(source: ScanSource): Promise<DocEn
     try {
       collection = JSON.parse(file.content) as PostmanCollection;
     } catch {
-      // Collection malformada: nada a extrair.
       return [];
     }
     const refs: DocEndpointRef[] = [];
