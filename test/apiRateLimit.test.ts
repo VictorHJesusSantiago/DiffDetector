@@ -2,9 +2,6 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-// Limites propositalmente baixos: este arquivo existe para exercitar o 429 de ponta a ponta.
-// Vitest dá a cada arquivo de teste seu próprio registro de módulos, então estes valores não
-// afetam os demais testes de API.
 process.env.DRIFT_ALLOWED_ROOTS = "test/fixtures";
 process.env.DRIFT_API_TOKEN = "token-de-teste";
 process.env.LOG_LEVEL = "error";

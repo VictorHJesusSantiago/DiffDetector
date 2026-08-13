@@ -2,13 +2,9 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-// Precisa ser definido antes do import do servidor: a política de raízes é lida uma vez, na
-// carga do módulo.
 process.env.DRIFT_ALLOWED_ROOTS = "test/fixtures";
 process.env.DRIFT_API_TOKEN = "token-de-teste";
 process.env.LOG_LEVEL = "error";
-// Limites altos aqui: este arquivo verifica o comportamento das rotas, não o rate limiting.
-// O 429 é exercitado em test/apiRateLimit.test.ts, que roda em um registro de módulos próprio.
 process.env.DRIFT_RATE_LIMIT_CAPACITY = "10000";
 process.env.DRIFT_SCAN_RATE_LIMIT_CAPACITY = "10000";
 
@@ -149,7 +145,6 @@ describe("GET /scans/jobs/:id", () => {
     });
     const { jobId } = (await submit.json()) as { jobId: string };
 
-    // Aguarda o job sair do estado em andamento.
     let body: { status: string; detail?: string } = { status: "pendente" };
     for (let tentativa = 0; tentativa < 60; tentativa++) {
       const res = await call(`/scans/jobs/${jobId}`, { headers: auth });
@@ -194,7 +189,6 @@ describe("GET /metrics", () => {
     expect(res.status).toBe(200);
     const body = await res.text();
     expect(body).toContain("drift_http_request_duration_seconds");
-    // A rota é o padrão registrado, nunca o caminho concreto com id.
     expect(body).not.toMatch(/route="\/scans\/\d+"/);
   });
 });
