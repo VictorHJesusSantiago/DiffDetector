@@ -45,7 +45,6 @@ export class PoolExecutor implements TransactionalExecutor {
       return value;
     } catch (err) {
       await client.query("ROLLBACK").catch(() => {
-        // O rollback pode falhar se a conexão já caiu; o erro original é o que importa.
       });
       throw err;
     } finally {

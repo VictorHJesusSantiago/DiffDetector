@@ -219,7 +219,6 @@ async function insertFindings(
        VALUES ${placeholders.join(", ")} RETURNING id`,
       values,
     );
-    // O Postgres devolve as linhas de RETURNING na ordem de inserção do VALUES multi-linha.
     ids.push(...result.rows.map((row) => row.id));
   }
 
@@ -263,8 +262,6 @@ function toStoredFinding(row: FindingRow): StoredFinding {
   };
 }
 
-// As bordas (CLI e API) continuam consumindo funções, sem precisar montar o repositório: a
-// instância padrão é criada sob demanda para que nenhum comando que não toca o banco abra pool.
 let defaultRepository: ScanRepository | undefined;
 
 function repository(): ScanRepository {
