@@ -91,10 +91,10 @@ export async function parseQueueTopics(source: ScanSource): Promise<ExtraCodeRes
 }
 
 const CLI_PATTERNS = [
-  /\.command\s*\(\s*['"]([a-zA-Z0-9_: -]+)['"]/g, // commander (JS/TS)
-  /@(?:click\.)?command\s*\(\s*(?:name\s*=\s*)?['"]([a-zA-Z0-9_-]+)['"]/g, // click (Python)
-  /add_parser\s*\(\s*['"]([a-zA-Z0-9_-]+)['"]/g, // argparse subparsers (Python)
-  /(?:var|&)?\s*\w+\s*=\s*&cobra\.Command\{\s*Use:\s*"([a-zA-Z0-9_ -]+)"/g, // cobra (Go)
+  /\.command\s*\(\s*['"]([a-zA-Z0-9_: -]+)['"]/g,
+  /@(?:click\.)?command\s*\(\s*(?:name\s*=\s*)?['"]([a-zA-Z0-9_-]+)['"]/g,
+  /add_parser\s*\(\s*['"]([a-zA-Z0-9_-]+)['"]/g,
+  /(?:var|&)?\s*\w+\s*=\s*&cobra\.Command\{\s*Use:\s*"([a-zA-Z0-9_ -]+)"/g,
 ];
 
 /** CLI: subcomandos definidos com commander/click/argparse/cobra. */
@@ -161,8 +161,6 @@ export async function parseRoles(source: ScanSource): Promise<ExtraCodeResource[
 function dedupe(items: readonly ExtraCodeResource[]): ExtraCodeResource[] {
   const map = new Map<string, ExtraCodeResource>();
   for (const item of items) {
-    // NUL como separador da chave composta: não pode ocorrer nem em `kind` nem em `subject`,
-    // então a chave nunca fica ambígua. Subjects contêm espaços, pontos e `::`.
     const key = `${item.kind}\u0000${item.subject}`;
     if (!map.has(key)) map.set(key, item);
   }

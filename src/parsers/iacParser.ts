@@ -9,7 +9,6 @@ function parseYamlOrNull<T>(raw: string): T | null {
   try {
     return parseYaml(raw) as T;
   } catch {
-    // YAML inválido é conteúdo de terceiro malformado, não erro de configuração deste programa.
     return null;
   }
 }
@@ -45,8 +44,6 @@ export async function parseKubernetesEnvVars(source: ScanSource): Promise<CodeEn
     },
     (file) => {
       const envVars: CodeEnvVar[] = [];
-      // Cada documento YAML é parseado isoladamente: um manifesto inválido no meio de um
-      // arquivo multi-documento não pode descartar os manifestos válidos ao redor dele.
       const docs = file.content
         .split(/^---\s*$/m)
         .map((chunk) => parseYamlOrNull<K8sManifest>(chunk))

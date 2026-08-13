@@ -8,8 +8,6 @@ const HTML_ENTITY_DECODINGS: ReadonlyArray<readonly [RegExp, string]> = [
   [/&gt;/gi, ">"],
   [/&quot;/gi, '"'],
   [/&#39;/gi, "'"],
-  // `&amp;` fica por último: decodificá-lo antes transformaria `&amp;lt;` em `&lt;` e, na
-  // passada seguinte, em `<` — dupla decodificação.
   [/&amp;/gi, "&"],
 ];
 
