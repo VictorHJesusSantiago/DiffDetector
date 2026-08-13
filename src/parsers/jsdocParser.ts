@@ -4,8 +4,6 @@ import { normalizePath } from "./codeParser.js";
 
 const HTTP_METHODS: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"];
 
-// Comentários JSDoc/TSDoc do tipo `@route GET /x` ou `@swagger GET /x` — "documentação embutida"
-// no próprio código-fonte, distinta de código executável, mas ainda assim documentação.
 const ROUTE_TAG_RE = /@(?:route|swagger)\s+(GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)\s+(\/[^\s*]*)/gi;
 
 export async function parseJsDocRoutes(source: ScanSource): Promise<DocEndpointRef[]> {

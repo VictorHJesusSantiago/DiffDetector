@@ -31,9 +31,7 @@ const LANGUAGES: readonly LanguageSpec[] = [
     id: "java",
     extensions: ["java"],
     patterns: [
-      // Spring: @GetMapping("/x")
       { regex: /@(Get|Post|Put|Patch|Delete)Mapping\s*\(\s*(?:value\s*=\s*)?"([^"]+)"/g, methodGroup: 1, pathGroup: 2 },
-      // Spring: @RequestMapping(value = "/x", method = RequestMethod.POST)
       {
         regex:
           /@RequestMapping\s*\(\s*(?:value\s*=\s*)?"([^"]+)"[^)]*method\s*=\s*RequestMethod\.(GET|POST|PUT|PATCH|DELETE)/g,
@@ -46,25 +44,20 @@ const LANGUAGES: readonly LanguageSpec[] = [
     id: "go",
     extensions: ["go"],
     patterns: [
-      // gin/chi: router.GET("/x", handler)
       { regex: /\b(?:router|r|engine|e|mux|group)\.(GET|POST|PUT|PATCH|DELETE)\s*\(\s*"([^"]+)"/g, methodGroup: 1, pathGroup: 2 },
-      // gorilla/mux: r.HandleFunc("/x", h).Methods("GET")
       { regex: /HandleFunc\s*\(\s*"([^"]+)"[^)]*\)\.Methods\s*\(\s*"(GET|POST|PUT|PATCH|DELETE)"/g, methodGroup: 2, pathGroup: 1 },
     ],
   },
   {
     id: "ruby",
     extensions: ["rb"],
-    // Rails routes.rb: get '/x', to: 'controller#action'
     patterns: [{ regex: /\b(get|post|put|patch|delete)\s+['"]([^'"]+)['"]/gi, methodGroup: 1, pathGroup: 2 }],
   },
   {
     id: "php",
     extensions: ["php"],
     patterns: [
-      // Laravel: Route::get('/x', ...)
       { regex: /Route::(get|post|put|patch|delete)\s*\(\s*['"]([^'"]+)['"]/gi, methodGroup: 1, pathGroup: 2 },
-      // Symfony: #[Route('/x', methods: ['GET'])]
       {
         regex: /#\[Route\s*\(\s*['"]([^'"]+)['"][^\]]*methods:\s*\[\s*['"](GET|POST|PUT|PATCH|DELETE)['"]/gi,
         methodGroup: 2,
@@ -75,16 +68,13 @@ const LANGUAGES: readonly LanguageSpec[] = [
   {
     id: "csharp",
     extensions: ["cs"],
-    // ASP.NET: [HttpGet("x")]
     patterns: [{ regex: /\[Http(Get|Post|Put|Patch|Delete)\s*\(\s*"([^"]+)"\s*\)\]/g, methodGroup: 1, pathGroup: 2 }],
   },
   {
     id: "rust",
     extensions: ["rs"],
     patterns: [
-      // actix-web: #[get("/x")]
       { regex: /#\[(get|post|put|patch|delete)\s*\(\s*"([^"]+)"\s*\)\]/gi, methodGroup: 1, pathGroup: 2 },
-      // axum: .route("/x", get(handler))
       { regex: /\.route\s*\(\s*"([^"]+)"\s*,\s*(get|post|put|patch|delete)\s*\(/gi, methodGroup: 2, pathGroup: 1 },
     ],
   },
