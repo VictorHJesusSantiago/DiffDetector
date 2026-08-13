@@ -36,8 +36,6 @@ export class LineIndex {
 
   /** Texto bruto da linha (base 1), sem o terminador de linha. */
   textAt(line: number): string {
-    // `.at()` em vez de índice: o TypeScript tipa `array[i]` como sempre definido, mas uma
-    // linha fora dos limites é entrada perfeitamente possível vinda de dado externo.
     const start = this.lineStarts.at(line - 1);
     if (start === undefined || line < 1) return "";
     const end = this.lineStarts.at(line) ?? this.content.length;

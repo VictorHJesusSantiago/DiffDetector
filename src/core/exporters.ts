@@ -49,7 +49,6 @@ function exportText(report: ScanReport): string {
 }
 
 function escapeMarkdownCell(value: string): string {
-  // Além do pipe (que quebraria a coluna), quebras de linha encerrariam a linha da tabela.
   return value.replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
 }
 

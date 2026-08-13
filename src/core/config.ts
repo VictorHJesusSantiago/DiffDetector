@@ -28,8 +28,6 @@ async function readOptionalJsonFile(path: string, fallback: unknown, describe: s
   }
 
   try {
-    // O retorno é `unknown` de propósito: tipar isto como a forma esperada seria uma mentira
-    // sobre conteúdo que veio de um arquivo editado à mão, e dispensaria a validação seguinte.
     return JSON.parse(raw) as unknown;
   } catch (err) {
     throw new Error(`${describe} em "${path}" não é um JSON válido: ${(err as Error).message}`);
