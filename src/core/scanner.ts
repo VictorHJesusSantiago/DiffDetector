@@ -108,8 +108,6 @@ export async function runScan(opts: RunScanOptions): Promise<ScanReport> {
   try {
     return await executeScan({ codeDir, docsDir, useExtraSources, useCache, configPath, ignorePath }, signal);
   } catch (err) {
-    // O AbortSignal propaga a razão do abort; um scan interrompido por tempo precisa chegar ao
-    // chamador como ScanTimeoutError, e não como o AbortError genérico do runtime.
     if (signal.aborted && signal.reason instanceof ScanTimeoutError) throw signal.reason;
     throw err;
   } finally {
@@ -127,9 +125,6 @@ async function executeScan(
   const cache = useCache ? new ParseCache() : undefined;
   if (cache) await cache.load();
 
-  // Uma travessia por raiz, compartilhada por todos os parsers daquele lado. Quando código e
-  // documentação estão no mesmo diretório (caso comum: `--code . --docs .`), a mesma fonte é
-  // reutilizada e a árvore é percorrida uma única vez no scan inteiro.
   const codeSource = await ScanSource.create(codeDir, { cache, signal });
   const docsSource =
     docsDir === codeDir ? codeSource : await ScanSource.create(docsDir, { cache, signal });
@@ -144,7 +139,6 @@ async function executeScan(
 
   const docFiles = listDocFiles(docsSource);
 
-  // Cópias locais: os fatos devolvidos pelos parsers são tratados como imutáveis pelo scanner.
   const codeEndpoints = [...codeFacts.endpoints, ...multiLangEndpoints];
   const codeEnvVars: CodeEnvVar[] = [...codeFacts.envVars];
   const docEndpoints = [...parsedDocFacts.endpoints];

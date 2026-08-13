@@ -61,7 +61,6 @@ export class ParseCache {
       const parsed: unknown = JSON.parse(raw);
       if (ParseCache.isCacheFile(parsed)) this.data = parsed;
     } catch {
-      // Cache corrompido é descartável por definição: recomeça vazio em vez de abortar o scan.
       this.data = { version: CACHE_VERSION, entries: {} };
     }
   }
@@ -70,7 +69,6 @@ export class ParseCache {
   get<T>(parserId: string, entry: FileEntry): T[] | null {
     const key = ParseCache.keyOf(parserId, entry.relPath);
     this.touched.add(key);
-    // Registro indexado por string: a chave pode não existir, ainda que o tipo não diga isso.
     const previous = this.data.entries[key] as CacheEntry | undefined;
     if (previous && previous.mtimeMs === entry.mtimeMs && previous.size === entry.size) {
       this.hits++;

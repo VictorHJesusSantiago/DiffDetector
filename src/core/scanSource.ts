@@ -93,9 +93,6 @@ export class ScanSource {
       dot: true,
       onlyFiles: true,
       stats: true,
-      // Não seguir links simbólicos: evita laços infinitos e impede que um link plantado dentro
-      // de um diretório permitido leve a varredura para fora dele (a API aceita caminhos do
-      // cliente — ver ScanRootPolicy).
       followSymbolicLinks: false,
       suppressErrors: true,
     });
@@ -160,15 +157,11 @@ export class ScanSource {
     try {
       content = await readFile(joinScanPath(this.rootDir, entry.relPath), "utf-8");
     } catch {
-      // Arquivo removido entre o inventário e a leitura, permissão negada ou conteúdo binário
-      // ilegível: casos normais ao varrer repositório de terceiros, não motivo para abortar.
       return null;
     }
 
     const file: SourceFile = { relPath: entry.relPath, content, lines: new LineIndex(content) };
 
-    // Acima do orçamento, o arquivo ainda é entregue — apenas não fica retido. O scan de um
-    // monorepo gigante degrada para o comportamento antigo em vez de estourar a heap.
     const bytes = Buffer.byteLength(content);
     if (this.memoizedBytes + bytes <= this.contentBudgetBytes) {
       this.contents.set(entry.relPath, file);

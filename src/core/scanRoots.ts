@@ -17,7 +17,6 @@ export class ScanRootNotAllowedError extends Error {
 
 function isInside(candidate: string, root: string): boolean {
   if (candidate === root) return true;
-  // O sufixo garante que "/srv/apps-secretos" não seja aceito como filho de "/srv/apps".
   return candidate.startsWith(root.endsWith(sep) ? root : root + sep);
 }
 
@@ -81,7 +80,6 @@ async function realpathOrSelf(path: string): Promise<string> {
   try {
     return await realpath(path);
   } catch {
-    // Caminho inexistente: mantém a forma resolvida; o scan simplesmente não encontrará nada.
     return path;
   }
 }
