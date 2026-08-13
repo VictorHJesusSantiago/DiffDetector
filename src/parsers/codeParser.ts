@@ -13,9 +13,7 @@ interface FileFacts {
 function normalizePath(rawPath: string): string {
   let p = rawPath.trim();
   if (!p.startsWith("/")) p = "/" + p;
-  // remove barra final exceto raiz
   if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
-  // normaliza parâmetros estilo flask/fastapi <id> ou {id} para :id
   p = p.replace(/[{<]([a-zA-Z_][a-zA-Z0-9_]*)[}>]/g, ":$1");
   return p;
 }
@@ -23,13 +21,10 @@ function normalizePath(rawPath: string): string {
 export function parseFileContent(file: SourceFile): FileFacts {
   const extension = file.relPath.split(".").pop() ?? "";
 
-  // Para JS/TS, usamos a árvore sintática real (typescript compiler API) como fonte primária:
-  // não é enganado por comentários, strings dentro de outras expressões, ou formatação incomum.
   if (AST_EXTENSIONS.has(extension.toLowerCase())) {
     return parseWithAst(file.relPath, file.content);
   }
 
-  // Python (sem AST disponível aqui): rotas Flask/FastAPI e variáveis de ambiente via regex.
   const endpoints: CodeEndpoint[] = [];
   const envVars: CodeEnvVar[] = [];
 

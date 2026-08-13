@@ -15,7 +15,6 @@ export async function parseAsyncApiChannels(source: ScanSource): Promise<ExtraDo
     try {
       parsed = file.relPath.endsWith(".json") ? JSON.parse(file.content) : parseYaml(file.content);
     } catch {
-      // Spec malformado: nada a extrair.
       return [];
     }
     const doc = parsed as AsyncApiDoc | null | undefined;
