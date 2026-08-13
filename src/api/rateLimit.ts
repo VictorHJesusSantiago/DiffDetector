@@ -67,7 +67,6 @@ export class RateLimiter {
   private bucketFor(clientId: string, nowMs: number): Bucket {
     const existing = this.buckets.get(clientId);
     if (existing) {
-      // Reinsere para manter a ordem de uso no Map (usada pelo descarte por antiguidade).
       this.buckets.delete(clientId);
       this.buckets.set(clientId, existing);
       return existing;

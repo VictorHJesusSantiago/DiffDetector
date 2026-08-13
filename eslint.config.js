@@ -16,8 +16,6 @@ export default tseslint.config(
   {
     languageOptions: {
       parserOptions: {
-        // tsconfig.test.json, e não tsconfig.json: o primeiro inclui `test/`, que o segundo
-        // exclui. Lintar apenas `src/` deixaria a suíte de testes sem nenhuma checagem.
         project: ["./tsconfig.test.json"],
         tsconfigRootDir: import.meta.dirname,
       },
@@ -33,8 +31,6 @@ export default tseslint.config(
       "@typescript-eslint/consistent-type-imports": ["error", { fixStyle: "inline-type-imports" }],
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
-      // Falhar alto é uma convenção deste repositório: um catch que descarta o erro precisa
-      // dizer por escrito por que aquele caso é normal.
       "no-empty": ["error", { allowEmptyCatch: false }],
       eqeqeq: ["error", "always", { null: "ignore" }],
       "no-console": "off",
@@ -43,13 +39,9 @@ export default tseslint.config(
     },
   },
   {
-    // Os arquivos de configuração e os scripts de build não fazem parte do programa TypeScript.
     files: ["eslint.config.js", "vitest.config.ts", "scripts/**/*.mjs"],
     ...tseslint.configs.disableTypeChecked,
     languageOptions: {
-      // Preserva o `parserOptions` de disableTypeChecked (que desliga o projeto de tipos) e
-      // apenas acrescenta os globais do Node — sobrescrever o objeto inteiro reativaria a
-      // exigência de projeto e voltaria a dar erro de parsing nestes arquivos.
       ...tseslint.configs.disableTypeChecked.languageOptions,
       globals: { console: "readonly", process: "readonly" },
     },
