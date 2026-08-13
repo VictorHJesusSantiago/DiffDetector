@@ -58,8 +58,6 @@ export class FakeDatabase implements TransactionalExecutor {
       this.executedStatements.push("COMMIT");
       return value;
     } catch (err) {
-      // Rollback de verdade: restaura o estado anterior, para que um teste possa verificar que
-      // uma falha no meio da transação não deixou scan nem findings gravados.
       this.scans.length = 0;
       this.scans.push(...scansSnapshot);
       this.findings.length = 0;

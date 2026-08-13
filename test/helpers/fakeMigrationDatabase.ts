@@ -91,7 +91,6 @@ export class FakeMigrationDatabase implements TransactionalExecutor {
       return [];
     }
 
-    // Qualquer outro statement é o corpo de uma migração.
     if (this.failOnMigrationContaining && sql.includes(this.failOnMigrationContaining)) {
       throw new Error(`falha simulada na migração que contém "${this.failOnMigrationContaining}"`);
     }
