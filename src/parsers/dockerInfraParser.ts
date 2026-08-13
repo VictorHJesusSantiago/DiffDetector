@@ -31,7 +31,6 @@ export async function parseDockerInfra(source: ScanSource): Promise<CodeEnvVar[]
       try {
         raw = parseYaml(file.content);
       } catch {
-        // Compose malformado: nada a extrair, e não é problema deste programa reportar.
         return [];
       }
       const parsed = raw as ComposeFile | null | undefined;

@@ -17,7 +17,6 @@ export async function parseCodeDependencies(source: ScanSource): Promise<Depende
       try {
         pkg = JSON.parse(file.content) as PackageJson;
       } catch {
-        // package.json malformado no repositório escaneado: nada a declarar.
         return [];
       }
       return Object.entries({ ...pkg.dependencies, ...pkg.devDependencies }).map(([name, version]) => ({
@@ -51,11 +50,8 @@ export async function parseCodeDependencies(source: ScanSource): Promise<Depende
  * `nome@1.2.3`, `nome v1.2.3`, ou o nome entre crases seguido da versão.
  */
 const DOC_DEPENDENCY_PATTERNS: readonly RegExp[] = [
-  // nome@1.2.3 e @escopo/nome@1.2.3 — a arroba é inequívoca.
   /(?<![\w/@])((?:@[a-z0-9][\w.-]*\/)?[a-z][\w.-]{1,50})@\^?~?(\d+\.\d+(?:\.\d+)?)/gi,
-  // `nome` 1.2.3 / `nome` v1.2.3 — o nome vem marcado como código.
   /`((?:@[a-z0-9][\w.-]*\/)?[a-z][\w.-]{1,50})`\s+v?(\d+\.\d+(?:\.\d+)?)/gi,
-  // nome v1.2.3 — o "v" antes do número é o marcador.
   /(?<![\w/@])((?:@[a-z0-9][\w.-]*\/)?[a-z][\w.-]{1,50})\s+v(\d+\.\d+(?:\.\d+)?)/gi,
 ];
 

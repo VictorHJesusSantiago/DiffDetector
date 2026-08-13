@@ -5,19 +5,15 @@ import { normalizePath } from "./codeParser.js";
 
 const HTTP_METHODS: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"];
 
-// Casa "GET /api/users/:id", "`POST /users`", "curl -X GET https://host/api/x"
 const METHOD_PATH_RE =
   /\b(GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)\s+(?:https?:\/\/[^\s'"`]+)?(\/[a-zA-Z0-9_\-/:{}<>.]*)/g;
 
-// Variáveis de ambiente citadas em texto solto: `DATABASE_URL`, ENV: FOO_BAR, etc. (exige "_" para reduzir falsos positivos)
 const ENV_VAR_RE = /\b([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)\b/g;
 
-// Variáveis de ambiente citadas entre crases, mesmo sem "_": `PORT`, `TOKEN`
 const ENV_VAR_BACKTICK_RE = /`([A-Z][A-Z0-9_]{1,})`/g;
 
 export const DOC_EXTENSIONS = ["md", "mdx"];
 
-// Palavras comuns em maiúsculas que não são variáveis de ambiente (evita falsos positivos)
 const ENV_STOPWORDS = new Set(["HTTP_GET", "HTTP_POST", "README_MD", "TODO_LIST", "API_KEY_HERE"]);
 
 /** Extrai endpoints e env vars citados em um bloco de texto solto (Markdown, ou HTML já sem tags). */
