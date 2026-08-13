@@ -14,7 +14,6 @@ describe("runScan — limite de tempo", () => {
   });
 
   it("interrompe com ScanTimeoutError quando o limite é excedido", async () => {
-    // 1 ms garante que o limite estoure já na primeira fronteira de arquivo.
     await expect(
       runScan({ codeDir: "test/fixtures", docsDir: "test/fixtures", timeoutMs: 1 }),
     ).rejects.toThrow(ScanTimeoutError);

@@ -35,8 +35,6 @@ describe("ScanJobQueue", () => {
       },
     });
 
-    // `submit` é síncrono: se ele esperasse o scan, esta linha só retornaria após o `resolve`
-    // lá embaixo — que ainda não aconteceu.
     const job = queue.submit({ codeDir: "src", docsDir: "docs" });
 
     expect(job.id).toMatch(/^[0-9a-f-]{36}$/);
@@ -99,9 +97,9 @@ describe("ScanJobQueue", () => {
       },
     });
 
-    queue.submit({ codeDir: "src", docsDir: "docs" }); // vai direto para execução
-    queue.submit({ codeDir: "src", docsDir: "docs" }); // fila: 1
-    queue.submit({ codeDir: "src", docsDir: "docs" }); // fila: 2
+    queue.submit({ codeDir: "src", docsDir: "docs" });
+    queue.submit({ codeDir: "src", docsDir: "docs" });
+    queue.submit({ codeDir: "src", docsDir: "docs" });
 
     expect(() => queue.submit({ codeDir: "src", docsDir: "docs" })).toThrow(QueueFullError);
 

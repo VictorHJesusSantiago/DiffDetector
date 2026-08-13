@@ -24,7 +24,6 @@ describe("RateLimiter (token bucket)", () => {
     limiter.check("cliente", now);
     expect(limiter.check("cliente", now).allowed).toBe(false);
 
-    // Um segundo depois, exatamente um token voltou.
     expect(limiter.check("cliente", now + 1000).allowed).toBe(true);
     expect(limiter.check("cliente", now + 1000).allowed).toBe(false);
   });
@@ -34,7 +33,6 @@ describe("RateLimiter (token bucket)", () => {
     const now = 1_000_000;
 
     limiter.check("cliente", now);
-    // Uma hora de ociosidade não pode virar uma rajada de milhares.
     expect(limiter.check("cliente", now + 3_600_000).allowed).toBe(true);
     expect(limiter.check("cliente", now + 3_600_000).allowed).toBe(true);
     expect(limiter.check("cliente", now + 3_600_000).allowed).toBe(false);
@@ -55,10 +53,8 @@ describe("RateLimiter (token bucket)", () => {
 
     limiter.check("a", now);
     limiter.check("b", now);
-    limiter.check("c", now); // descarta o balde mais antigo ("a")
+    limiter.check("c", now);
 
-    // "a" foi esquecido, então volta a ter a capacidade cheia — o teto de memória é respeitado
-    // ao custo de um cliente antigo eventualmente reganhar tokens, o que é o trade-off correto.
     expect(limiter.check("a", now).allowed).toBe(true);
     expect(limiter.check("c", now).allowed).toBe(false);
   });

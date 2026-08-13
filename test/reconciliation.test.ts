@@ -112,7 +112,6 @@ describe("ScanRepository.saveScan — reconciliação entre scans", () => {
     const findings = Array.from({ length: 1100 }, (_, index) => finding({ subject: `GET /api/rota-${index}` }));
     await repository.saveScan(report(findings));
 
-    // 1100 achados / 500 por lote = 3 statements.
     expect(db.countStatements(/^INSERT INTO findings/)).toBe(3);
   });
 
