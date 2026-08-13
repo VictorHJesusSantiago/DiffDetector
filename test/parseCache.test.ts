@@ -20,7 +20,6 @@ const entryOf = (overrides: Partial<FileEntry> = {}): FileEntry => ({
 
 afterEach(async () => {
   await unlink(CACHE_PATH).catch(() => {
-    // O arquivo pode não ter sido criado por este teste; a limpeza é best-effort.
   });
 });
 

@@ -54,7 +54,6 @@ describe("migrações do projeto", () => {
 
     expect(constraints?.sql).toContain("ALTER TABLE findings ADD CONSTRAINT findings_status_valido");
     expect(constraints?.sql).toContain("ALTER TABLE findings ADD CONSTRAINT findings_severidade_valida");
-    // NOT VALID + VALIDATE evita segurar ACCESS EXCLUSIVE durante a varredura da tabela.
     expect(constraints?.sql).toContain("NOT VALID");
     expect(constraints?.sql).toContain("VALIDATE CONSTRAINT");
   });
@@ -95,7 +94,6 @@ describe("migrate — runner", () => {
   });
 
   it("registra baseline em banco pré-existente sem reexecutar o DDL inicial", async () => {
-    // Banco criado pelo schema.sql antigo: tem as tabelas, não tem schema_migrations.
     const db = new FakeMigrationDatabase(["scans", "findings"]);
 
     const result = await migrate(db);
@@ -103,7 +101,6 @@ describe("migrate — runner", () => {
     expect(result.baselined).toBe(true);
     expect(result.applied).toEqual(["0002_constraints_e_indices.sql"]);
     expect(db.appliedVersions).toEqual(["0001", "0002"]);
-    // A 0001 foi apenas marcada; só a 0002 rodou de fato.
     expect(db.executedMigrations).toHaveLength(1);
     expect(db.executedMigrations[0]).toContain("findings_status_valido");
   });
@@ -125,7 +122,6 @@ describe("migrate — runner", () => {
     await expect(migrate(db)).rejects.toThrow(/falha simulada/);
 
     expect(db.executedStatements).toContain("ROLLBACK");
-    // Nem sequer a 0001, aplicada antes da que falhou, fica registrada.
     expect(db.appliedVersions).toEqual([]);
   });
 

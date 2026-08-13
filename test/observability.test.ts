@@ -23,7 +23,6 @@ describe("MetricsRegistry", () => {
     registry.observe({ method: "GET", route: "/scans", status: 200 }, 2.0);
     const output = registry.render();
 
-    // 0.03 s cai no bucket le=0.05; 2.0 s não. Ambos contam em le=2.5.
     expect(output).toContain('le="0.05"} 1');
     expect(output).toContain('le="2.5"} 2');
     expect(output).toContain('le="+Inf"} 2');
@@ -51,8 +50,6 @@ describe("correlação de requisição", () => {
     await withRequestId("req-abc", async () => {
       expect(currentRequestId()).toBe("req-abc");
       await Promise.resolve();
-      // Sobrevive ao await: é isso que AsyncLocalStorage garante e que passar o id por
-      // parâmetro em cada função não garantiria sem tocar em toda a cadeia de chamadas.
       expect(currentRequestId()).toBe("req-abc");
     });
   });
