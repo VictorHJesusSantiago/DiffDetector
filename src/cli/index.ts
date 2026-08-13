@@ -214,7 +214,6 @@ program
     try {
       await chmod(hookPath, 0o755);
     } catch {
-      // chmod pode não ser suportado (ex.: Windows) — o arquivo ainda é válido para WSL/Git Bash.
     }
     console.log(`Hook de pre-commit escrito em ${hookPath}`);
   });
@@ -366,7 +365,5 @@ async function emitReport(report: ScanReport, format: ReportFormat, outFile?: st
 program.parseAsync(process.argv).catch(async (err) => {
   console.error("Erro:", err instanceof Error ? err.message : err);
   process.exitCode = 1;
-  // Sem isso, uma falha depois de o pool ter sido aberto mantém o processo vivo por conta das
-  // conexões ociosas, e o exit code nunca chega a ser observado por quem chamou a CLI.
   await closePool().catch(() => {});
 });

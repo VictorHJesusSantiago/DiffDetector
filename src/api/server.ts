@@ -116,7 +116,6 @@ function securityHeaders(_req: Request, res: Response, next: NextFunction): void
 function safeEquals(a: string, b: string): boolean {
   const bufferA = Buffer.from(a);
   const bufferB = Buffer.from(b);
-  // timingSafeEqual exige comprimentos iguais; comparar o tamanho antes vaza só o tamanho.
   return bufferA.length === bufferB.length && timingSafeEqual(bufferA, bufferB);
 }
 
@@ -147,8 +146,6 @@ function requireApiToken(req: Request, res: Response, next: NextFunction): void 
 }
 
 function clientIdOf(req: Request): string {
-  // Sem proxy confiável configurado, `req.ip` é o peer real. Não usamos X-Forwarded-For: é
-  // forjável, e confiar nele permitiria burlar o limite trocando o cabeçalho a cada requisição.
   return req.ip ?? "desconhecido";
 }
 
@@ -292,7 +289,6 @@ app.get("/scans/jobs/:id", (req, res) => {
     return;
   }
 
-  // Ainda em andamento: 200 com o estado, e um Retry-After para orientar o polling.
   res.setHeader("Retry-After", "2");
   res.json({ jobId: job.id, status: job.status, createdAt: job.createdAt, startedAt: job.startedAt });
 });
@@ -385,8 +381,6 @@ export async function start(port = Number(process.env.PORT ?? DEFAULT_PORT)): Pr
     });
   });
 
-  // Encerramento gracioso (12-Factor IX): para de aceitar conexões, deixa as requisições em voo
-  // e os scans em andamento terminarem, e só então fecha o pool.
   let shuttingDown = false;
   const shutdown = (signal: string) => {
     if (shuttingDown) return;

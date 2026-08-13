@@ -151,9 +151,6 @@ export class ScanJobQueue {
       });
     } catch (err) {
       job.status = "falhou";
-      // A mensagem exposta ao cliente é a do erro apenas quando ele é de domínio conhecido
-      // (timeout, diretório não permitido); qualquer outra coisa vira texto genérico, com o
-      // detalhe indo só para o log.
       job.error = err instanceof Error && err.name.endsWith("Error") && isSafeToExpose(err) ? err.message : "O scan falhou.";
       logger.error("scan falhou", {
         jobId,
@@ -170,7 +167,6 @@ export class ScanJobQueue {
   }
 
   private scheduleCleanup(jobId: string): void {
-    // `unref` para que um job retido não impeça o processo de encerrar.
     setTimeout(() => this.jobs.delete(jobId), this.retentionMs).unref();
   }
 }
