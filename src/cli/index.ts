@@ -214,6 +214,7 @@ program
     try {
       await chmod(hookPath, 0o755);
     } catch {
+      // Windows e alguns filesystems não aplicam modo POSIX; o hook ainda é escrito.
     }
     console.log(`Hook de pre-commit escrito em ${hookPath}`);
   });
