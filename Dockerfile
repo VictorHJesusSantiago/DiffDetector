@@ -2,7 +2,7 @@
 
 # Build em estágio separado: as devDependencies (typescript, tsx, vitest) ficam fora da imagem
 # final, que carrega apenas o JavaScript emitido e as dependências de runtime.
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -16,7 +16,7 @@ RUN npm run build
 # Reinstala só as dependências de produção para copiar um node_modules enxuto.
 RUN npm ci --omit=dev
 
-FROM node:20-alpine AS runtime
+FROM node:24-alpine AS runtime
 WORKDIR /app
 
 ENV NODE_ENV=production
