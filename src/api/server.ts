@@ -19,6 +19,17 @@ const JSON_BODY_LIMIT = "64kb";
 const SHUTDOWN_GRACE_MS = 15_000;
 const MILLIS_PER_SECOND = 1000;
 
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "::1", "localhost"]);
+
+function hostToListen(): string {
+  const host = process.env.HOST?.trim() || "127.0.0.1";
+  const hasToken = Boolean(process.env.DRIFT_API_TOKEN?.trim());
+  if (!hasToken && !LOOPBACK_HOSTS.has(host)) {
+    throw new Error("DRIFT_API_TOKEN é obrigatória para vincular a API a um endereço fora do loopback.");
+  }
+  return host;
+}
+
 const scanRootPolicy = ScanRootPolicy.fromEnvironment();
 const scanQueue = new ScanJobQueue();
 
@@ -363,12 +374,13 @@ function isEntryPoint(): boolean {
  * dentro do handler de POST /scans: DDL a cada requisição.
  */
 export async function start(port = Number(process.env.PORT ?? DEFAULT_PORT)): Promise<void> {
+  const host = hostToListen();
   const migration = await migrate();
   if (migration.applied.length > 0) {
     logger.info("migrações aplicadas", { event: "db.migrado", count: migration.applied.length });
   }
 
-  const server = app.listen(port, () => {
+  const server = app.listen(port, host, () => {
     logger.info("API iniciada", { event: "api.iniciada" });
     console.log(`Doc Drift Detector API rodando em http://localhost:${port}`);
     if (!process.env.DRIFT_API_TOKEN) {
