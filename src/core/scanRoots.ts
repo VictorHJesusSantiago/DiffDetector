@@ -1,5 +1,5 @@
 import { realpath } from "node:fs/promises";
-import { resolve, sep } from "node:path";
+import { delimiter, resolve, sep } from "node:path";
 
 /**
  * Erro de política de acesso a diretórios: o caminho pedido está fora das raízes permitidas.
@@ -40,8 +40,9 @@ export class ScanRootPolicy {
   }
 
   static fromEnvironment(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd()): ScanRootPolicy {
+    const separators = delimiter === ";" ? /[;,]/ : /[:,]/;
     const configured = (env.DRIFT_ALLOWED_ROOTS ?? "")
-      .split(/[,;:]/)
+      .split(separators)
       .map((entry) => entry.trim())
       .filter((entry) => entry.length > 0);
     return new ScanRootPolicy(configured.length > 0 ? configured : [cwd]);

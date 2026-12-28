@@ -6,7 +6,29 @@ import type { ScanReport } from "../src/core/types.js";
 
 let dbAvailable = true;
 
+function isIsolatedLocalTestDatabase(connectionString: string | undefined): boolean {
+  if (!connectionString) return false;
+
+  try {
+    const url = new URL(connectionString);
+    const host = url.hostname.replace(/^\[|\]$/g, "");
+    const databaseName = decodeURIComponent(url.pathname.slice(1));
+    const isPostgres = /^postgres(?:ql)?:$/.test(url.protocol);
+    const isLocal = ["localhost", "127.0.0.1", "::1"].includes(host);
+    const isTestDatabase = /(?:^|[_-])test(?:$|[_-])/i.test(databaseName);
+    return isPostgres && isLocal && isTestDatabase;
+  } catch {
+    return false;
+  }
+}
+
 beforeAll(async () => {
+  if (!isIsolatedLocalTestDatabase(process.env.DATABASE_URL)) {
+    dbAvailable = false;
+    console.warn("Postgres integration test skipped: DATABASE_URL must target a local database named with a test suffix.");
+    return;
+  }
+
   try {
     await migrate();
     await getPool().query("DELETE FROM findings");

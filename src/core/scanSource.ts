@@ -155,10 +155,15 @@ export class ScanSource {
 
     let content: string;
     try {
-      content = await readFile(joinScanPath(this.rootDir, entry.relPath), "utf-8");
+      content = await readFile(joinScanPath(this.rootDir, entry.relPath), {
+        encoding: "utf-8",
+        signal: this.signal,
+      });
     } catch {
+      this.signal?.throwIfAborted();
       return null;
     }
+    this.signal?.throwIfAborted();
 
     const file: SourceFile = { relPath: entry.relPath, content, lines: new LineIndex(content) };
 

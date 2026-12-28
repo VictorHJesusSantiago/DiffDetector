@@ -27,8 +27,8 @@ function exportJson(report: ScanReport): string {
 
 function exportText(report: ScanReport): string {
   const lines: string[] = [];
-  lines.push(`=== Relatório de Drift — ${report.createdAt} ===`);
-  lines.push(`Código: ${report.codeDir}  |  Docs: ${report.docsDir}`);
+  lines.push(`=== Relatório de Drift — ${terminalSafe(report.createdAt)} ===`);
+  lines.push(`Código: ${terminalSafe(report.codeDir)}  |  Docs: ${terminalSafe(report.docsDir)}`);
   lines.push(
     `Endpoints: ${report.totalCodeEndpoints} no código, ${report.totalDocEndpoints} na doc.  Env vars: ${report.totalCodeEnvVars} no código, ${report.totalDocEnvVars} na doc.`,
   );
@@ -39,26 +39,37 @@ function exportText(report: ScanReport): string {
   }
   lines.push(`\n${report.findings.length} problema(s) de drift encontrado(s):\n`);
   for (const finding of report.findings) {
-    lines.push(`[${finding.severity.toUpperCase()}] ${finding.type} — ${finding.subject}`);
-    lines.push(`  ${finding.message}`);
-    for (const ref of finding.docRefs) lines.push(`  doc: ${ref.file}:${ref.line} -> "${ref.context}"`);
-    for (const ref of finding.codeRefs) lines.push(`  code: ${ref.file}:${ref.line}`);
+    lines.push(`[${terminalSafe(finding.severity.toUpperCase())}] ${terminalSafe(finding.type)} — ${terminalSafe(finding.subject)}`);
+    lines.push(`  ${terminalSafe(finding.message)}`);
+    for (const ref of finding.docRefs) {
+      lines.push(`  doc: ${terminalSafe(ref.file)}:${ref.line} -> "${terminalSafe(ref.context)}"`);
+    }
+    for (const ref of finding.codeRefs) lines.push(`  code: ${terminalSafe(ref.file)}:${ref.line}`);
     lines.push("");
   }
   return lines.join("\n");
 }
 
+// eslint-disable-next-line no-control-regex -- terminal control bytes from scanned content must be removed
+const TERMINAL_CONTROL_CHARS_RE = /[\u0000-\u001F\u007F-\u009F]/g;
+
+function terminalSafe(value: string): string {
+  return value.replace(TERMINAL_CONTROL_CHARS_RE, " ");
+}
+
 function escapeMarkdownCell(value: string): string {
-  return value.replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+  const withoutControls = value.replace(TERMINAL_CONTROL_CHARS_RE, " ");
+  const htmlSafe = withoutControls.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return htmlSafe.replace(/[\\`*_{}\[\]()#+.!|>-]/g, "\\$&");
 }
 
 function exportMarkdown(report: ScanReport): string {
   const lines: string[] = [];
   lines.push(`# Relatório de Drift de Documentação`);
   lines.push("");
-  lines.push(`- **Data:** ${report.createdAt}`);
-  lines.push(`- **Código:** \`${report.codeDir}\``);
-  lines.push(`- **Docs:** \`${report.docsDir}\``);
+  lines.push(`- **Data:** ${escapeMarkdownCell(report.createdAt)}`);
+  lines.push(`- **Código:** ${escapeMarkdownCell(report.codeDir)}`);
+  lines.push(`- **Docs:** ${escapeMarkdownCell(report.docsDir)}`);
   lines.push(`- **Cobertura de documentação:** ${report.coverageScore}%`);
   lines.push(`- **Endpoints:** ${report.totalCodeEndpoints} no código / ${report.totalDocEndpoints} na doc`);
   lines.push(`- **Env vars:** ${report.totalCodeEnvVars} no código / ${report.totalDocEnvVars} na doc`);
@@ -75,7 +86,7 @@ function exportMarkdown(report: ScanReport): string {
   lines.push("| --- | --- | --- | --- |");
   for (const finding of report.findings) {
     lines.push(
-      `| ${finding.severity} | ${finding.type} | \`${escapeMarkdownCell(finding.subject)}\` | ${escapeMarkdownCell(finding.message)} |`,
+      `| ${escapeMarkdownCell(finding.severity)} | ${escapeMarkdownCell(finding.type)} | ${escapeMarkdownCell(finding.subject)} | ${escapeMarkdownCell(finding.message)} |`,
     );
   }
   return lines.join("\n");
@@ -145,7 +156,7 @@ function exportCsv(report: ScanReport): string {
   const header = "severity,type,subject,message";
   const rows = report.findings.map(
     (finding) =>
-      `${finding.severity},${finding.type},${csvEscape(finding.subject)},${csvEscape(finding.message)}`,
+      `${csvEscape(finding.severity)},${csvEscape(finding.type)},${csvEscape(finding.subject)},${csvEscape(finding.message)}`,
   );
   return [header, ...rows].join("\n");
 }
@@ -156,7 +167,7 @@ function exportCsv(report: ScanReport): string {
  * neutralizado antes da citação (CSV injection).
  */
 function csvEscape(value: string): string {
-  const neutralized = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  const neutralized = /^[\u0000-\u0020\u007F]*[=+\-@]/.test(value) ? `'${value}` : value;
   if (/[",\n\r]/.test(neutralized)) return `"${neutralized.replace(/"/g, '""')}"`;
   return neutralized;
 }
