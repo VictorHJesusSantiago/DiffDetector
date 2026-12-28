@@ -32,7 +32,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A5%2020-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Express](https://img.shields.io/badge/Express-4.21-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Vitest](https://img.shields.io/badge/Vitest-4.1-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-5.0.1-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 [![Docker](https://img.shields.io/badge/Docker-multi--stage-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![License](https://img.shields.io/badge/License-MIT-8B5CF6?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
@@ -285,15 +285,15 @@ flowchart LR
 <tr><td>yaml</td><td>^2.6.1</td><td>OpenAPI, AsyncAPI, compose, Kubernetes and CI/CD manifests</td></tr>
 <tr>
 <td rowspan="3"><strong>🧪 Quality</strong></td>
-<td>Vitest</td><td>^4.1.10</td><td>32 suites under <code>test/**/*.test.ts</code></td>
+<td>Vitest</td><td>^5.0.1</td><td>32 suites under <code>test/**/*.test.ts</code></td>
 </tr>
-<tr><td>@vitest/coverage-v8</td><td>^4.1.10</td><td>V8 coverage with hard thresholds (88/88/76/86)</td></tr>
+<tr><td>@vitest/coverage-v8</td><td>^5.0.1</td><td>V8 coverage with hard thresholds (88/88/76/86)</td></tr>
 <tr><td>ESLint + typescript-eslint</td><td>^9.39.5 / ^8.65.0</td><td>Type-aware rules: <code>no-floating-promises</code>, <code>no-misused-promises</code></td></tr>
 <tr>
 <td rowspan="3"><strong>🔧 Build &amp; Ops</strong></td>
 <td>tsx</td><td>^4.19.2</td><td>Runs TypeScript directly in development</td>
 </tr>
-<tr><td>Docker</td><td>node:20-alpine</td><td>Multi-stage build, non-root <code>node</code> user, HEALTHCHECK on <code>/health</code></td></tr>
+<tr><td>Docker</td><td>node:24-alpine</td><td>Multi-stage build, non-root <code>node</code> user, HEALTHCHECK on <code>/health</code></td></tr>
 <tr><td>GitHub Actions</td><td><code>.github/workflows/ci.yml</code></td><td>Typecheck, lint, migrations, coverage, build, audit, Docker job</td></tr>
 </tbody>
 </table>
@@ -336,7 +336,7 @@ DiffDetector/
 ├── 📄 tsconfig.json                      # ES2022 · NodeNext · strict · src → dist
 ├── 📄 vitest.config.ts                   # Test include + v8 coverage thresholds
 ├── 📄 eslint.config.js                   # Type-aware flat config
-├── 📄 Dockerfile                         # Multi-stage build → node:20-alpine, USER node
+├── 📄 Dockerfile                         # Multi-stage build → node:24-alpine, USER node
 ├── 📄 docker-compose.yml                 # postgres:16-alpine with healthcheck + volume
 ├── 📄 .env.example                       # DATABASE_URL · PORT · ALLOWED_ROOTS · API_TOKEN
 ├── 📄 drift.config.example.json          # severityOverrides · renameDistance · disabledTypes
@@ -617,7 +617,7 @@ Adjacent generators: `dashboard.ts` renders a standalone page with an inline SVG
 
 | Behaviour | Detail |
 |-----------|--------|
-| Configuration | `DRIFT_ALLOWED_ROOTS`, split on `,`/`;`/`:` |
+| Configuration | `DRIFT_ALLOWED_ROOTS`, comma-separated plus the platform path-list separator (`;` on Windows, `:` on POSIX) |
 | Default | The process working directory |
 | Textual check | `assertAllowed` resolves an absolute path and requires it inside a root |
 | Symlink check | `assertAllowedResolvingLinks` runs `realpath` on both sides |
@@ -732,7 +732,7 @@ Adjacent generators: `dashboard.ts` renders a standalone page with an inline SVG
 | **RNF-09** | 🛡️ Resilience | Shutdown behaviour | SIGTERM/SIGINT drain and close, 15s grace then force exit |
 | **RNF-10** | 🔐 Security | Database credential source | `DATABASE_URL` only, no embedded default |
 | **RNF-11** | 🔐 Security | Filesystem exposure over HTTP | Confined to `DRIFT_ALLOWED_ROOTS`, symlinks resolved |
-| **RNF-12** | 🔐 Security | API authentication | Optional bearer token compared in constant time |
+| **RNF-12** | Security | API authentication | Bearer token compared in constant time; required for non-loopback binds |
 | **RNF-13** | 🔐 Security | Container privileges | Runs as the non-root `node` user |
 | **RNF-14** | 📊 Observability | Log format | One JSON line per event, closed field set |
 | **RNF-15** | 📊 Observability | Metric cardinality | Route label is always a registered pattern |
@@ -848,9 +848,11 @@ erDiagram
 | Variable | Required | Default | Purpose |
 |----------|----------|---------|---------|
 | `DATABASE_URL` | for persisting commands | none, hard error | PostgreSQL connection string |
+| `POSTGRES_PASSWORD` | required by Compose | none | Strong local Postgres password; use the same value in `DATABASE_URL` |
 | `PORT` | no | `3000` | API listening port |
-| `DRIFT_ALLOWED_ROOTS` | no | working directory | Comma/semicolon/colon separated scannable roots |
-| `DRIFT_API_TOKEN` | no | unset, API open | Bearer token required on every route except `/health` |
+| `HOST` | no | `127.0.0.1` | Listen address; a non-loopback address requires `DRIFT_API_TOKEN` |
+| `DRIFT_ALLOWED_ROOTS` | no | working directory | Comma-separated plus platform path-list separator (`;` on Windows, `:` on POSIX) |
+| `DRIFT_API_TOKEN` | no | unset; loopback-only | Bearer token required for non-loopback binds; all routes except `/health` require it when set |
 | `DRIFT_RATE_LIMIT_CAPACITY` | no | `10` | General limiter burst size |
 | `DRIFT_RATE_LIMIT_REFILL_PER_SECOND` | no | `0.5` | General limiter sustained rate |
 | `DRIFT_SCAN_RATE_LIMIT_CAPACITY` | no | `3` | `POST /scans` burst size |
@@ -1020,7 +1022,7 @@ stateDiagram-v2
 
 | Limitation | Risk | Mitigation path |
 |------------|------|-----------------|
-| 🔓 **Authentication is opt-in** | With `DRIFT_API_TOKEN` unset the API is fully open, only a warning is logged | Require the token outside development, or bind to loopback |
+| **Loopback-only without a token** | Local machine users can access scans and saved reports | Set a strong token for a non-loopback bind and terminate TLS at a trusted reverse proxy |
 | 👥 **Single shared token** | No per-client identity, no rotation, no scopes | Move to per-client keys or an OIDC-validating proxy |
 | 🌐 **Rate limiting keyed on `req.ip`** | Behind a proxy without `trust proxy`, clients share one bucket | Configure `trust proxy` and key on a validated forwarded address |
 | 💾 **In-memory limiter and queue** | State is per-process; N replicas multiply effective limits | Back both with Redis or an external queue |
@@ -1041,17 +1043,15 @@ stateDiagram-v2
 ### Prerequisites
 
 ```bash
-# Node.js 20 or newer (declared in package.json engines)
+# Node.js 24 or newer (declared in package.json engines)
 node --version
 
 # PostgreSQL 16 — only needed for commands that persist
-docker compose up -d postgres
-docker compose ps
-
 # Environment file
 cp .env.example .env
-# DATABASE_URL=postgres://postgres:postgres@localhost:5432/drift_detector
-# PORT=3000 · DRIFT_ALLOWED_ROOTS=. · DRIFT_API_TOKEN=<secret>
+# Set a strong POSTGRES_PASSWORD and use the same password in DATABASE_URL.
+docker compose up -d postgres
+docker compose ps
 ```
 
 ### Build
@@ -1105,9 +1105,11 @@ curl -s -H 'Authorization: Bearer <token>' localhost:3000/metrics
 
 ```bash
 docker build -t doc-drift-detector .
-docker run --rm -p 3000:3000 \
-  -e DATABASE_URL=postgres://postgres:postgres@host.docker.internal:5432/drift_detector \
-  -e DRIFT_ALLOWED_ROOTS=/workspace -e DRIFT_API_TOKEN=change-me \
+docker run --rm -p 127.0.0.1:3000:3000 \
+  -e DATABASE_URL="$DATABASE_URL" \
+  -e DRIFT_ALLOWED_ROOTS=/workspace \
+  -e DRIFT_API_TOKEN="${DRIFT_API_TOKEN:?Set a long random token}" \
+  -e HOST=0.0.0.0 \
   -v "$PWD":/workspace:ro doc-drift-detector
 ```
 
@@ -1136,7 +1138,7 @@ docker run --rm -p 3000:3000 \
 | `type` | `module` (ESM) | `package.json` |
 | `bin.drift` | `./dist/cli/index.js` | `package.json` |
 | Coverage thresholds | lines 88, functions 88, branches 76, statements 86 | `vitest.config.ts` |
-| Base image | `node:20-alpine`, two stages, `USER node` | `Dockerfile` |
+| Base image | `node:24-alpine`, two stages, `USER node` | `Dockerfile` |
 
 ---
 

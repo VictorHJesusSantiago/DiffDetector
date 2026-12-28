@@ -32,7 +32,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A5%2020-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Express](https://img.shields.io/badge/Express-4.21-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Vitest](https://img.shields.io/badge/Vitest-4.1-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-5.0.1-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 [![Docker](https://img.shields.io/badge/Docker-multi--stage-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![License](https://img.shields.io/badge/Licença-MIT-8B5CF6?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
@@ -285,15 +285,15 @@ flowchart LR
 <tr><td>yaml</td><td>^2.6.1</td><td>OpenAPI, AsyncAPI, compose, Kubernetes e manifestos de CI/CD</td></tr>
 <tr>
 <td rowspan="3"><strong>🧪 Qualidade</strong></td>
-<td>Vitest</td><td>^4.1.10</td><td>32 suítes sob <code>test/**/*.test.ts</code></td>
+<td>Vitest</td><td>^5.0.1</td><td>32 suítes sob <code>test/**/*.test.ts</code></td>
 </tr>
-<tr><td>@vitest/coverage-v8</td><td>^4.1.10</td><td>Cobertura V8 com limiares rígidos (88/88/76/86)</td></tr>
+<tr><td>@vitest/coverage-v8</td><td>^5.0.1</td><td>Cobertura V8 com limiares rígidos (88/88/76/86)</td></tr>
 <tr><td>ESLint + typescript-eslint</td><td>^9.39.5 / ^8.65.0</td><td>Regras cientes de tipo: <code>no-floating-promises</code>, <code>no-misused-promises</code></td></tr>
 <tr>
 <td rowspan="3"><strong>🔧 Build &amp; Operações</strong></td>
 <td>tsx</td><td>^4.19.2</td><td>Executa TypeScript diretamente em desenvolvimento</td>
 </tr>
-<tr><td>Docker</td><td>node:20-alpine</td><td>Build multi-estágio, usuário não-root <code>node</code>, HEALTHCHECK em <code>/health</code></td></tr>
+<tr><td>Docker</td><td>node:24-alpine</td><td>Build multi-estágio, usuário não-root <code>node</code>, HEALTHCHECK em <code>/health</code></td></tr>
 <tr><td>GitHub Actions</td><td><code>.github/workflows/ci.yml</code></td><td>Typecheck, lint, migrações, cobertura, build, auditoria, job Docker</td></tr>
 </tbody>
 </table>
@@ -336,7 +336,7 @@ DiffDetector/
 ├── 📄 tsconfig.json                      # ES2022 · NodeNext · strict · src → dist
 ├── 📄 vitest.config.ts                   # Includes de teste + limiares de cobertura v8
 ├── 📄 eslint.config.js                   # Config flat ciente de tipos
-├── 📄 Dockerfile                         # Build multi-estágio → node:20-alpine, USER node
+├── 📄 Dockerfile                         # Build multi-estágio → node:24-alpine, USER node
 ├── 📄 docker-compose.yml                 # postgres:16-alpine com healthcheck + volume
 ├── 📄 .env.example                       # DATABASE_URL · PORT · ALLOWED_ROOTS · API_TOKEN
 ├── 📄 drift.config.example.json          # severityOverrides · renameDistance · disabledTypes
@@ -617,7 +617,7 @@ Geradores adjacentes: `dashboard.ts` renderiza uma página independente com uma 
 
 | Comportamento | Detalhe |
 |-----------|--------|
-| Configuração | `DRIFT_ALLOWED_ROOTS`, dividido por `,`/`;`/`:` |
+| Configuração | `DRIFT_ALLOWED_ROOTS`, separadas por vírgula e pelo separador de caminhos da plataforma (`;` no Windows, `:` no POSIX) |
 | Padrão | O diretório de trabalho do processo |
 | Verificação textual | `assertAllowed` resolve um caminho absoluto e exige que esteja dentro de uma raiz |
 | Verificação de symlink | `assertAllowedResolvingLinks` executa `realpath` em ambos os lados |
@@ -732,7 +732,7 @@ Geradores adjacentes: `dashboard.ts` renderiza uma página independente com uma 
 | **RNF-09** | 🛡️ Resiliência | Comportamento de desligamento | SIGTERM/SIGINT drena e fecha, 15s de tolerância, depois força a saída |
 | **RNF-10** | 🔐 Segurança | Fonte de credenciais do banco de dados | Apenas `DATABASE_URL`, sem padrão embutido |
 | **RNF-11** | 🔐 Segurança | Exposição de sistema de arquivos via HTTP | Confinada a `DRIFT_ALLOWED_ROOTS`, symlinks resolvidos |
-| **RNF-12** | 🔐 Segurança | Autenticação da API | Token bearer opcional comparado em tempo constante |
+| **RNF-12** | Segurança | Autenticação da API | Token bearer comparado em tempo constante; obrigatório fora do loopback |
 | **RNF-13** | 🔐 Segurança | Privilégios do contêiner | Executa como o usuário não-root `node` |
 | **RNF-14** | 📊 Observabilidade | Formato de log | Uma linha JSON por evento, conjunto de campos fechado |
 | **RNF-15** | 📊 Observabilidade | Cardinalidade de métricas | O label de rota é sempre um padrão registrado |
@@ -848,9 +848,11 @@ erDiagram
 | Variável | Obrigatória | Padrão | Propósito |
 |----------|----------|---------|---------|
 | `DATABASE_URL` | para comandos que persistem | nenhum, erro fatal | String de conexão PostgreSQL |
+| `POSTGRES_PASSWORD` | exigida pelo Compose | nenhum | Senha forte do Postgres local; use o mesmo valor em `DATABASE_URL` |
 | `PORT` | não | `3000` | Porta de escuta da API |
-| `DRIFT_ALLOWED_ROOTS` | não | diretório de trabalho | Raízes escaneáveis separadas por vírgula/ponto-e-vírgula/dois-pontos |
-| `DRIFT_API_TOKEN` | não | não definido, API aberta | Token bearer exigido em toda rota exceto `/health` |
+| `HOST` | não | `127.0.0.1` | Endereço de escuta; um endereço fora do loopback exige `DRIFT_API_TOKEN` |
+| `DRIFT_ALLOWED_ROOTS` | não | diretório de trabalho | Separadas por vírgula e pelo separador de caminhos da plataforma (`;` no Windows, `:` no POSIX) |
+| `DRIFT_API_TOKEN` | não | não definido; apenas loopback | Token bearer obrigatório para vincular fora do loopback; quando definido, é exigido em todas as rotas, exceto `/health` |
 | `DRIFT_RATE_LIMIT_CAPACITY` | não | `10` | Tamanho de burst do limitador geral |
 | `DRIFT_RATE_LIMIT_REFILL_PER_SECOND` | não | `0.5` | Taxa sustentada do limitador geral |
 | `DRIFT_SCAN_RATE_LIMIT_CAPACITY` | não | `3` | Tamanho de burst de `POST /scans` |
@@ -1020,7 +1022,7 @@ stateDiagram-v2
 
 | Limitação | Risco | Caminho de mitigação |
 |------------|------|-----------------|
-| 🔓 **Autenticação é opcional** | Com `DRIFT_API_TOKEN` não definido, a API fica totalmente aberta, apenas um aviso é registrado | Exigir o token fora do desenvolvimento, ou vincular ao loopback |
+| **Somente loopback sem token** | Usuários locais podem acessar scans e relatórios salvos | Configure um token aleatório forte para vincular fora do loopback e termine TLS em um proxy confiável |
 | 👥 **Token único compartilhado** | Sem identidade por cliente, sem rotação, sem escopos | Migrar para chaves por cliente ou um proxy validador OIDC |
 | 🌐 **Limitação de taxa com chave em `req.ip`** | Atrás de um proxy sem `trust proxy`, clientes compartilham um único bucket | Configurar `trust proxy` e usar chave por endereço encaminhado validado |
 | 💾 **Limitador e fila em memória** | O estado é por processo; N réplicas multiplicam os limites efetivos | Apoiar ambos com Redis ou uma fila externa |
@@ -1041,17 +1043,15 @@ stateDiagram-v2
 ### Pré-requisitos
 
 ```bash
-# Node.js 20 ou mais novo (declarado em package.json engines)
+# Node.js 24 ou mais novo (declarado em package.json engines)
 node --version
 
 # PostgreSQL 16 — necessário apenas para comandos que persistem
+# Environment file
+cp .env.example .env
+# Configure uma POSTGRES_PASSWORD aleatoria e use a mesma senha em DATABASE_URL.
 docker compose up -d postgres
 docker compose ps
-
-# Arquivo de ambiente
-cp .env.example .env
-# DATABASE_URL=postgres://postgres:postgres@localhost:5432/drift_detector
-# PORT=3000 · DRIFT_ALLOWED_ROOTS=. · DRIFT_API_TOKEN=<secreto>
 ```
 
 ### Build
@@ -1105,9 +1105,11 @@ curl -s -H 'Authorization: Bearer <token>' localhost:3000/metrics
 
 ```bash
 docker build -t doc-drift-detector .
-docker run --rm -p 3000:3000 \
-  -e DATABASE_URL=postgres://postgres:postgres@host.docker.internal:5432/drift_detector \
-  -e DRIFT_ALLOWED_ROOTS=/workspace -e DRIFT_API_TOKEN=change-me \
+docker run --rm -p 127.0.0.1:3000:3000 \
+  -e DATABASE_URL="$DATABASE_URL" \
+  -e DRIFT_ALLOWED_ROOTS=/workspace \
+  -e DRIFT_API_TOKEN="${DRIFT_API_TOKEN:?Set a long random token}" \
+  -e HOST=0.0.0.0 \
   -v "$PWD":/workspace:ro doc-drift-detector
 ```
 
@@ -1136,7 +1138,7 @@ docker run --rm -p 3000:3000 \
 | `type` | `module` (ESM) | `package.json` |
 | `bin.drift` | `./dist/cli/index.js` | `package.json` |
 | Limiares de cobertura | linhas 88, funções 88, branches 76, statements 86 | `vitest.config.ts` |
-| Imagem base | `node:20-alpine`, dois estágios, `USER node` | `Dockerfile` |
+| Imagem base | `node:24-alpine`, dois estágios, `USER node` | `Dockerfile` |
 
 ---
 
